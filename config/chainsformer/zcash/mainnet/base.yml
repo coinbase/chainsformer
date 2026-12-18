@@ -1,0 +1,12 @@
+chain:
+  blockchain: BLOCKCHAIN_ZCASH
+  network: NETWORK_ZCASH_MAINNET
+  irreversible_distance: 2
+config_name: zcash-mainnet
+sla:
+  tier: 1
+table:
+  supported_formats:
+    - native
+server:
+  bind_address: ":9090"

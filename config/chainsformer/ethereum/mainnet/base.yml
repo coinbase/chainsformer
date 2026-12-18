@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_ETHEREUM
   network: NETWORK_ETHEREUM_MAINNET
+  irreversible_distance: 12
 config_name: ethereum-mainnet
 sla:
   tier: 1

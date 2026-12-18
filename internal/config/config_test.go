@@ -152,3 +152,14 @@ func TestConfigOverrideConfigPath(t *testing.T) {
 	require.Equal(common.Blockchain_BLOCKCHAIN_ETHEREUM, cfg.Blockchain())
 	require.Equal(common.Network_NETWORK_ETHEREUM_GOERLI, cfg.Network())
 }
+
+func TestConfigIrreversibleDistance(t *testing.T) {
+	require := testutil.Require(t)
+	err := os.Setenv(config.EnvVarConfigPath, "../../config/chainsformer/dogecoin/mainnet/base.yml")
+	require.NoError(err)
+	defer os.Unsetenv(config.EnvVarConfigPath)
+
+	cfg, err := config.New()
+	require.NoError(err)
+	require.Equal(uint64(2), cfg.Chain.IrreversibleDistance)
+}

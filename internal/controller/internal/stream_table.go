@@ -4,9 +4,9 @@ import (
 	"context"
 	"math"
 
-	"github.com/apache/arrow/go/v10/arrow"
-	"github.com/apache/arrow/go/v10/arrow/array"
-	"github.com/apache/arrow/go/v10/arrow/flight"
+	"github.com/apache/arrow/go/v15/arrow"
+	"github.com/apache/arrow/go/v15/arrow/array"
+	"github.com/apache/arrow/go/v15/arrow/flight"
 	"github.com/golang/protobuf/proto"
 	"golang.org/x/xerrors"
 
@@ -128,10 +128,13 @@ func (t *StreamTable) DoGet(ctx context.Context, cmd *api.GetFlightInfoCmd, tabl
 				return xerrors.Errorf("failed to get blocks and events: %w", err)
 			}
 
-			for _, blockAndEvent := range blockAndEvents {
+			for idx, blockAndEvent := range blockAndEvents {
 				if err := t.transformer.TransformBlock(ctx, blockAndEvent, t.session.Parser(), tableWriter.RecordBuilder(), cmd.GetStreamQuery().PartitionBySize); err != nil {
 					return xerrors.Errorf("failed to process block and event: %w", err)
 				}
+				// Drop the slice's reference so the block and event object can be GC'd
+				// without waiting for the mini-batch loop to exit.
+				blockAndEvents[idx] = nil
 
 				eventsWritten += 1
 				if eventsWritten >= eventsPerRecord {

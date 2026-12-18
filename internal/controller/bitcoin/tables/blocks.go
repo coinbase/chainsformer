@@ -3,7 +3,7 @@ package tables
 import (
 	"context"
 
-	"github.com/apache/arrow/go/v10/arrow/array"
+	"github.com/apache/arrow/go/v15/arrow/array"
 	"golang.org/x/xerrors"
 
 	chainstorageapi "github.com/coinbase/chainstorage/protos/coinbase/chainstorage"
@@ -35,6 +35,9 @@ func (t blocksTable) TransformBlock(ctx context.Context, block *chainstorageapi.
 	if err != nil {
 		return xerrors.Errorf("failed to parse raw block to native block: %w", err)
 	}
+	// Raw blob is owned by the proto and already copied out by ParseNativeBlock;
+	// release it so the ~GB of JSON bytes can be GC'd before Arrow append.
+	block.Blobdata = nil
 
 	bitcoinBlock := nativeBlock.GetBitcoin()
 	if bitcoinBlock == nil {

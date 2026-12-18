@@ -1,7 +1,7 @@
 package tables
 
 import (
-	"github.com/apache/arrow/go/v10/arrow/array"
+	"github.com/apache/arrow/go/v15/arrow/array"
 	"golang.org/x/xerrors"
 
 	chainstorageapi "github.com/coinbase/chainstorage/protos/coinbase/chainstorage"
@@ -11,6 +11,12 @@ import (
 )
 
 func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuilder, block *chainstorageapi.BitcoinBlock, partitionBySize uint64) error {
+	return t.transformTransactionsWithAppender(func() *xarrow.RecordAppender {
+		return xarrow.NewRecordAppender(recordBuilder)
+	}, block, partitionBySize)
+}
+
+func (t transactionsTable) transformTransactionsWithAppender(newAppender func() *xarrow.RecordAppender, block *chainstorageapi.BitcoinBlock, partitionBySize uint64) error {
 	header := block.GetHeader()
 	if header == nil {
 		return xerrors.New("header is required")
@@ -22,7 +28,7 @@ func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuil
 	}
 
 	for _, transaction := range transactions {
-		xarrow.NewRecordAppender(recordBuilder).
+		newAppender().
 			AppendString(transaction.TransactionId). // DO NOT USE transaction.Hash.
 			AppendUint64(transaction.Size).
 			AppendUint64(transaction.VirtualSize).
@@ -34,11 +40,14 @@ func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuil
 			AppendStruct(func(sa *xarrow.StructAppender) {
 				transformBlock(sa, header)
 			}).
+			// A Zcash coinbase, a Zcash transaction between the shielded pool and
+			// post-quantum outputs, or a Dash special transaction can lack inputs or
+			// outputs. Null would read as missing data.
 			AppendList(func(la *xarrow.ListAppender) {
-				transformInputs(la, transaction.Inputs)
+				transformInputs(la.KeepEmpty(), transaction.Inputs)
 			}).
 			AppendList(func(la *xarrow.ListAppender) {
-				transformOutputs(la, transaction.Outputs)
+				transformOutputs(la.KeepEmpty(), transaction.Outputs)
 			}).
 			AppendUint64(transaction.InputCount).
 			AppendUint64(transaction.OutputCount).
@@ -54,12 +63,16 @@ func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuil
 }
 
 func (t blocksTable) transformBlocks(recordBuilder *array.RecordBuilder, block *chainstorageapi.BitcoinBlock, partitionBySize uint64) error {
+	return t.transformBlockWithAppender(xarrow.NewRecordAppender(recordBuilder), block, partitionBySize)
+}
+
+func (t blocksTable) transformBlockWithAppender(appender *xarrow.RecordAppender, block *chainstorageapi.BitcoinBlock, partitionBySize uint64) error {
 	header := block.GetHeader()
 	if header == nil {
 		return xerrors.New("header is required")
 	}
 
-	xarrow.NewRecordAppender(recordBuilder).
+	appender.
 		AppendString(header.Hash).
 		AppendUint64(header.Size).
 		AppendUint64(header.StrippedSize).

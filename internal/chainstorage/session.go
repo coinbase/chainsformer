@@ -36,6 +36,8 @@ type (
 	// This struct interacts with ChainStorage.
 	sessionImpl struct {
 		sdkSession sdk.Session
+		// Overrides the SDK's irreversible distance when non-zero.
+		irreversibleDistance uint64
 	}
 )
 
@@ -52,7 +54,8 @@ func NewSession(params Params) (Session, error) {
 	}
 
 	return &sessionImpl{
-		sdkSession: session,
+		sdkSession:           session,
+		irreversibleDistance: params.Config.Chain.IrreversibleDistance,
 	}, nil
 }
 
@@ -73,7 +76,11 @@ func (s *sessionImpl) GetTipHeight(ctx context.Context) (uint64, error) {
 	if err != nil {
 		return 0, xerrors.Errorf("failed to get latest block: %w", err)
 	}
-	return tipHeight - meta.GetIrreversibleDistance(), nil
+	distance := meta.GetIrreversibleDistance()
+	if s.irreversibleDistance != 0 {
+		distance = s.irreversibleDistance
+	}
+	return tipHeight - distance, nil
 }
 
 func (s *sessionImpl) GetStartHeight(ctx context.Context) (uint64, error) {

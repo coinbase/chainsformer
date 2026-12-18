@@ -3,7 +3,7 @@ package tables
 import (
 	"context"
 
-	"github.com/apache/arrow/go/v10/arrow/array"
+	"github.com/apache/arrow/go/v15/arrow/array"
 	"golang.org/x/xerrors"
 
 	chainstorageapi "github.com/coinbase/chainstorage/protos/coinbase/chainstorage"
@@ -42,6 +42,9 @@ func (t transactionsTable) TransformBlock(ctx context.Context, block *chainstora
 	if err != nil {
 		return xerrors.Errorf("failed to parse raw block to native block: %w", err)
 	}
+	// Raw blob is owned by the proto and already copied out by ParseNativeBlock;
+	// release it so the ~GB of JSON bytes can be GC'd before Arrow append.
+	block.Blobdata = nil
 
 	ethereumBlock := nativeBlock.GetEthereum()
 	if ethereumBlock == nil {
@@ -72,6 +75,9 @@ func (t nativeStreamedTransactionsTable) TransformBlock(ctx context.Context, blo
 	if err != nil {
 		return xerrors.Errorf("failed to parse raw block to native block: %w", err)
 	}
+	// Raw blob is owned by the proto and already copied out by ParseNativeBlock;
+	// release it so the ~GB of JSON bytes can be GC'd before Arrow append.
+	blockAndEvent.Block.Blobdata = nil
 
 	ethereumBlock := nativeBlock.GetEthereum()
 	if ethereumBlock == nil {
@@ -104,6 +110,9 @@ func (t rawNativeStreamedTransactionsTable) TransformBlock(ctx context.Context, 
 	if err != nil {
 		return xerrors.Errorf("failed to parse raw block to native block: %w", err)
 	}
+	// Raw blob is owned by the proto and already copied out by ParseNativeBlock;
+	// release it so the ~GB of JSON bytes can be GC'd before Arrow append.
+	blockAndEvent.Block.Blobdata = nil
 
 	ethereumBlock := nativeBlock.GetEthereum()
 	if ethereumBlock == nil {

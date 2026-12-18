@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_OPTIMISM
   network: NETWORK_OPTIMISM_MAINNET
+  irreversible_distance: 10
 config_name: optimism-mainnet
 sla:
   tier: 3

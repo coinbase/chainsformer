@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_ARBITRUM
   network: NETWORK_ARBITRUM_MAINNET
+  irreversible_distance: 10
 config_name: arbitrum-mainnet
 sla:
   tier: 2

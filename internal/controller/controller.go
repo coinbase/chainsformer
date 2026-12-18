@@ -30,12 +30,29 @@ type (
 func NewController(params ControllerParams) (Controller, error) {
 	switch blockchain := params.Config.Blockchain(); blockchain {
 	case common.Blockchain_BLOCKCHAIN_ARBITRUM,
+		common.Blockchain_BLOCKCHAIN_BASE,
 		common.Blockchain_BLOCKCHAIN_BSC,
 		common.Blockchain_BLOCKCHAIN_ETHEREUM,
+		common.Blockchain_BLOCKCHAIN_ETHEREUMCLASSIC,
+		common.Blockchain_BLOCKCHAIN_PLASMA,
 		common.Blockchain_BLOCKCHAIN_POLYGON,
-		common.Blockchain_BLOCKCHAIN_OPTIMISM:
+		common.Blockchain_BLOCKCHAIN_TRON,
+		common.Blockchain_BLOCKCHAIN_STORY,
+		common.Blockchain_BLOCKCHAIN_OPTIMISM,
+		common.Blockchain_BLOCKCHAIN_ABSTRACT,
+		common.Blockchain_BLOCKCHAIN_MEGAETH,
+		common.Blockchain_BLOCKCHAIN_MONAD,
+		common.Blockchain_BLOCKCHAIN_SEISMIC,
+		common.Blockchain_BLOCKCHAIN_TEMPO,
+		common.Blockchain_BLOCKCHAIN_ROBINHOOD,
+		common.Blockchain_BLOCKCHAIN_ARC:
 		return params.Ethereum, nil
-	case common.Blockchain_BLOCKCHAIN_BITCOIN:
+	case common.Blockchain_BLOCKCHAIN_BITCOIN,
+		common.Blockchain_BLOCKCHAIN_BITCOINCASH,
+		common.Blockchain_BLOCKCHAIN_DASH,
+		common.Blockchain_BLOCKCHAIN_DOGECOIN,
+		common.Blockchain_BLOCKCHAIN_LITECOIN,
+		common.Blockchain_BLOCKCHAIN_ZCASH:
 		return params.Bitcoin, nil
 	default:
 		return nil, xerrors.Errorf("controller is not implemented: %v", blockchain)

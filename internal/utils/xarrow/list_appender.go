@@ -1,14 +1,15 @@
 package xarrow
 
 import (
-	"github.com/apache/arrow/go/v10/arrow/array"
-	"github.com/apache/arrow/go/v10/arrow/decimal128"
+	"github.com/apache/arrow/go/v15/arrow/array"
+	"github.com/apache/arrow/go/v15/arrow/decimal128"
 )
 
 type (
 	ListAppender struct {
 		listBuilder *array.ListBuilder
 		index       int
+		keepEmpty   bool
 	}
 
 	ListBuilderFn func(listBuilder *array.ListBuilder)
@@ -19,6 +20,12 @@ func NewListAppender(listBuilder *array.ListBuilder) *ListAppender {
 		listBuilder: listBuilder,
 		index:       0,
 	}
+}
+
+// KeepEmpty makes a list without elements come out empty instead of null.
+func (a *ListAppender) KeepEmpty() *ListAppender {
+	a.keepEmpty = true
+	return a
 }
 
 func (a *ListAppender) AppendString(value string) *ListAppender {
@@ -76,7 +83,7 @@ func (a *ListAppender) next() array.Builder {
 
 func (a *ListAppender) build() {
 	if a.index == 0 {
-		a.listBuilder.AppendNull()
+		a.listBuilder.Append(a.keepEmpty)
 	}
 
 	a.index = 0

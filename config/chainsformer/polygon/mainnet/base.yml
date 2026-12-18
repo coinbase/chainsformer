@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_POLYGON
   network: NETWORK_POLYGON_MAINNET
+  irreversible_distance: 800
 config_name: polygon-mainnet
 sla:
   tier: 1

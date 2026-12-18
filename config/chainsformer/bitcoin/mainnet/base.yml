@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_BITCOIN
   network: NETWORK_BITCOIN_MAINNET
+  irreversible_distance: 2
 config_name: bitcoin-mainnet
 sla:
   tier: 1

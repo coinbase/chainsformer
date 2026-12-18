@@ -36,6 +36,8 @@ type (
 	ChainConfig struct {
 		Blockchain common.Blockchain `mapstructure:"blockchain" validate:"required"`
 		Network    common.Network    `mapstructure:"network" validate:"required"`
+		// IrreversibleDistance overrides the ChainStorage SDK's embedded value when non-zero.
+		IrreversibleDistance uint64 `mapstructure:"irreversible_distance"`
 	}
 
 	SLAConfig struct {

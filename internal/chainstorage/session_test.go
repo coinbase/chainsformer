@@ -86,6 +86,18 @@ func (s *sessionTestSuite) TestGetTipHeight_Success() {
 	require.Equal(uint64(20), tip)
 }
 
+func (s *sessionTestSuite) TestGetTipHeight_ConfigOverridesSDKDistance() {
+	require := testutil.Require(s.T())
+
+	s.session.irreversibleDistance = 2
+	s.client.EXPECT().GetStaticChainMetadata(gomock.Any(), &chainstorageapi.GetChainMetadataRequest{}).Return(&chainstorageapi.GetChainMetadataResponse{IrreversibleDistance: 60}, nil)
+	s.client.EXPECT().GetLatestBlock(gomock.Any()).Return(uint64(120), nil)
+
+	tip, err := s.session.GetTipHeight(context.Background())
+	require.NoError(err)
+	require.Equal(uint64(118), tip)
+}
+
 func (s *sessionTestSuite) TestGetStartHeight_Failed_GetChainMetadata() {
 	require := testutil.Require(s.T())
 

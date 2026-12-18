@@ -1,7 +1,7 @@
 package tables
 
 import (
-	"github.com/apache/arrow/go/v10/arrow/array"
+	"github.com/apache/arrow/go/v15/arrow/array"
 	"github.com/golang/protobuf/proto"
 	"golang.org/x/xerrors"
 
@@ -15,6 +15,12 @@ import (
 )
 
 func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuilder, block *chainstorageapi.EthereumBlock, partitionBySize uint64) error {
+	return t.transformTransactionsWithAppender(func() *xarrow.RecordAppender {
+		return xarrow.NewRecordAppender(recordBuilder)
+	}, block, partitionBySize)
+}
+
+func (t transactionsTable) transformTransactionsWithAppender(newAppender func() *xarrow.RecordAppender, block *chainstorageapi.EthereumBlock, partitionBySize uint64) error {
 	header := block.Header
 	if header == nil {
 		return xerrors.New("header is required")
@@ -26,7 +32,7 @@ func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuil
 	}
 
 	for _, transaction := range transactions {
-		recordAppender := xarrow.NewRecordAppender(recordBuilder)
+		recordAppender := newAppender()
 		recordAppender.AppendString(transaction.Hash).
 			AppendUint64(transaction.Index).
 			AppendString(transaction.BlockHash).
@@ -59,8 +65,14 @@ func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuil
 			}).
 			AppendList(func(la *xarrow.ListAppender) {
 				transformTraces(la, transaction)
-			}).
-			AppendUint64(partition.GetPartitionByNumber(header.Number, partitionBySize)).
+			})
+
+		switch t.config.Blockchain() {
+		case common.Blockchain_BLOCKCHAIN_TRON:
+			recordAppender.AppendString(transaction.Memo)
+		}
+
+		recordAppender.AppendUint64(partition.GetPartitionByNumber(header.Number, partitionBySize)).
 			AppendUint64(header.Number).
 			Build()
 	}
@@ -69,6 +81,10 @@ func (t transactionsTable) transformTransactions(recordBuilder *array.RecordBuil
 }
 
 func (t blocksTable) transformBlocks(recordBuilder *array.RecordBuilder, block *chainstorageapi.EthereumBlock, partitionBySize uint64) error {
+	return t.transformBlockWithAppender(xarrow.NewRecordAppender(recordBuilder), block, partitionBySize)
+}
+
+func (t blocksTable) transformBlockWithAppender(appender *xarrow.RecordAppender, block *chainstorageapi.EthereumBlock, partitionBySize uint64) error {
 	header := block.GetHeader()
 	if header == nil {
 		return xerrors.New("header is required")
@@ -79,7 +95,7 @@ func (t blocksTable) transformBlocks(recordBuilder *array.RecordBuilder, block *
 		return xerrors.Errorf("failed to convert total difficulty to decimal128 (hash=%v): %w", header.Hash, err)
 	}
 
-	ra := xarrow.NewRecordAppender(recordBuilder).
+	ra := appender.
 		AppendString(header.Hash).
 		AppendString(header.ParentHash).
 		AppendUint64(header.Number).
@@ -177,8 +193,14 @@ func (t nativeStreamedTransactionsTable) transformStreamedTransactions(recordBui
 			}).
 			AppendList(func(la *xarrow.ListAppender) {
 				transformTraces(la, transaction)
-			}).
-			AppendUint64(partition.GetPartitionByNumber(uint64(event.GetSequenceNum()), partitionBySize)).
+			})
+
+		switch t.config.Blockchain() {
+		case common.Blockchain_BLOCKCHAIN_TRON:
+			recordAppender.AppendString(transaction.Memo)
+		}
+
+		recordAppender.AppendUint64(partition.GetPartitionByNumber(uint64(event.GetSequenceNum()), partitionBySize)).
 			AppendUint64(uint64(event.GetSequenceNum())).
 			Build()
 	}
@@ -336,6 +358,15 @@ func TransformReceipt(sa *xarrow.StructAppender, transaction *chainstorageapi.Et
 			AppendUint64(l1GasPrice).
 			AppendUint64(l1Fee).
 			AppendString(l1FeeScalar)
+	case common.Blockchain_BLOCKCHAIN_TRON:
+		sa.AppendUint64(receipt.GetFee()).
+			AppendUint64(receipt.GetNetFee()).
+			AppendUint64(receipt.GetNetUsage()).
+			AppendUint64(receipt.GetEnergyUsage()).
+			AppendUint64(receipt.GetEnergyFee()).
+			AppendUint64(receipt.GetOriginEnergyUsage()).
+			AppendUint64(receipt.GetEnergyUsageTotal()).
+			AppendUint64(receipt.GetEnergyPenaltyTotal())
 	}
 }
 
@@ -376,7 +407,8 @@ func transformTraces(la *xarrow.ListAppender, transaction *chainstorageapi.Ether
 				sa.AppendDecimal128(value)
 			}
 
-			sa.AppendString(trace.Input).
+			sa.AppendString(trace.Value).
+				AppendString(trace.Input).
 				AppendString(trace.Output).
 				AppendString(trace.Type).
 				AppendString(trace.TraceType).
